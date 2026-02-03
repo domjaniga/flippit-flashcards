@@ -1,8 +1,9 @@
-using Flippit.Api.App.Helpers;
+﻿using Flippit.Api.App.Helpers;
 using Flippit.Api.BL.Facades;
 using Flippit.Common.Models.User;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -53,12 +54,28 @@ public static class UserEndpoints
             return TypedResults.Ok(id);
         });
 
-        userEndPoints.MapPut("", [Authorize] async Task<Results<Ok<Guid?>, ValidationProblem>> ([FromBody] UserDetailModel model, IUserFacade userFacade, IValidator<UserDetailModel> validator) => {
+        userEndPoints.MapPut("", [Authorize] async Task<Results<Ok<Guid?>, ValidationProblem, IResult>> ([FromBody] UserDetailModel model, IUserFacade userFacade, IValidator<UserDetailModel> validator, HttpContext httpContext) => {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (userRole != "Admin" && model.Id.ToString() != userId)
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = userFacade.Update(model);
             return TypedResults.Ok(id);
         });
@@ -75,6 +92,7 @@ public static class UserEndpoints
 
         userEndPoints.MapDelete("{id:guid}", [Authorize(Roles = "Admin")] (Guid id, IUserFacade userFacade) =>
         {
+
             userFacade.Delete(id);
         });
 

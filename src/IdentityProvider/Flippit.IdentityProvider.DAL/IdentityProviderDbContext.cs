@@ -6,7 +6,7 @@ namespace Flippit.IdentityProvider.DAL;
 
 public class IdentityProviderDbContext : IdentityDbContext<AppUserEntity, AppRoleEntity, Guid, AppUserClaimEntity, AppUserRoleEntity, AppUserLoginEntity, AppRoleClaimEntity, AppUserTokenEntity>
 {
-    public IdentityProviderDbContext(DbContextOptions options)
+    public IdentityProviderDbContext(DbContextOptions<IdentityProviderDbContext> options)
         : base(options)
     {
     }

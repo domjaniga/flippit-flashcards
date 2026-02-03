@@ -1,4 +1,4 @@
-using Flippit.Api.DAL.Common.Repositories;
+﻿using Flippit.Api.DAL.Common.Repositories;
 using Flippit.Api.BL.Mappers;
 using Flippit.Api.BL.Services;
 using Flippit.Common.Models.Collection;
@@ -48,7 +48,7 @@ namespace Flippit.Api.BL.Facades
         {
             ValidateCollectionModel(collectionModel);
             var entity = _mapper.ModelToEntity(collectionModel);
-            entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
+            //entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
             return _repository.Exists(entity.Id) ? _repository.Update(entity) ?? entity.Id : _repository.Insert(entity);
         }
 
@@ -64,7 +64,7 @@ namespace Flippit.Api.BL.Facades
         {
             ValidateCollectionModel(collectionModel);
             var entity = _mapper.ModelToEntity(collectionModel);
-            entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
+            //entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
             return _repository.Update(entity);
         }
 

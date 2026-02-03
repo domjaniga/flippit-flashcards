@@ -30,13 +30,13 @@ public static class CompletedLessonEndpoints
             return TypedResults.Ok(id);
         });
 
-        completedLessonsEndPoints.MapPut("", [Authorize] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
+        completedLessonsEndPoints.MapPut("", [Authorize(Roles = "Admin")] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
         {
             var id = facade.Update(model);
             return TypedResults.Ok(id);
         });
 
-        completedLessonsEndPoints.MapPost("upsert", [Authorize] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
+        completedLessonsEndPoints.MapPost("upsert", [Authorize(Roles = "Admin")] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
         {
             var id = facade.CreateOrUpdate(model);
             return TypedResults.Ok(id);

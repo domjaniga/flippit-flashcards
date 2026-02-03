@@ -29,11 +29,35 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using static System.Net.Mime.MediaTypeNames;
+using Flippit.Api.DAL.EF.Installers;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<IdentityProviderDbContext>(options =>
-    options.UseInMemoryDatabase("FlippitIdentityDb"));
+
+if (builder.Configuration.GetSection("DALSelectionOptions")["Type"] == "Memory")
+{
+    builder.Services.AddDbContext<IdentityProviderDbContext>(options =>
+        options.UseInMemoryDatabase("FlippitIdentityDb"));
+
+    var DALinstaller = new ApiDALMemoryInstaller();
+    DALinstaller.Install(builder.Services);
+
+}
+else
+{
+
+    builder.Services.AddDbContext<IdentityProviderDbContext>(options =>
+        options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+    var connectionString =
+    builder.Configuration.GetConnectionString("DefaultConnection");
+
+    var DALinstaller = new ApiDALEFInstaller();
+    DALinstaller.Install(builder.Services, connectionString);
+}
+
+
+
 
 builder.Services.AddTransient<Flippit.IdentityProvider.DAL.Repositories.IAppUserRepository, Flippit.IdentityProvider.DAL.Repositories.AppUserRepository>();
 
@@ -51,8 +75,7 @@ builder.Services.AddIdentity<AppUserEntity, AppRoleEntity>(options =>
 var identityBLInstaller = new IdentityProviderBLInstaller();
 identityBLInstaller.Install(builder.Services);
 
-var DALinstaller = new ApiDALMemoryInstaller();
-DALinstaller.Install(builder.Services);
+
 
 builder.Services.AddSingleton<UserMapper>();
 builder.Services.AddSingleton<CardMapper>();
@@ -82,11 +105,13 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("https://localhost:7267")
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .AllowCredentials();
     });
 });
 
 builder.Services.AddScoped<JwtTokenService>();
+
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {

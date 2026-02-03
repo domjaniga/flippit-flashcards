@@ -3,6 +3,7 @@ using Flippit.Api.BL.Facades;
 using Flippit.Common.Models.Collection;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -55,31 +56,97 @@ public static class CollectionEndpoints
             return TypedResults.Ok(id);
         });
 
-        collectionsEndPoints.MapPut("", [Authorize] async Task<Results<Ok<Guid?>, ValidationProblem>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator) =>
+        collectionsEndPoints.MapPut("", [Authorize] async Task<Results<Ok<Guid?>, ValidationProblem, IResult>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator, HttpContext httpContext) =>
         {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (model.CreatorId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = collectionFacade.Update(model);
             return TypedResults.Ok(id);
         });
 
-        collectionsEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator) =>
+        collectionsEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem, IResult>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator, HttpContext httpContext) =>
         {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
-            var id = collectionFacade.CreateOrUpdate(model);
-            return TypedResults.Ok(id);
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            var collection = collectionFacade.GetById(model.Id);
+            Guid? id;
+            if(collection != null)
+            {
+                if (collection.CreatorId != Guid.Parse(userId) && userRole != "Admin")
+                {
+                    return TypedResults.Unauthorized();
+                }
+                
+                id = collectionFacade.Update(model);
+                return TypedResults.Ok(id);
+            }
+            else
+            {
+                id = collectionFacade.Create(model);
+                return TypedResults.Ok(id);
+            }
+
+
         });
 
-        collectionsEndPoints.MapDelete("/{id:guid}", [Authorize] (ICollectionFacade collectionFacade, Guid id) =>
+        collectionsEndPoints.MapDelete("/{id:guid}", [Authorize] async Task<Results<Ok<Guid>, IResult>> (ICollectionFacade collectionFacade, Guid id, HttpContext httpContext) =>
         {
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            var collection = collectionFacade.GetById(id);
+
+            if(collection == null)
+            {
+                return TypedResults.NotFound($"Collection with ID {id} was not found.");
+            }
+
+            if (collection.CreatorId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
             collectionFacade.Delete(id);
+            return TypedResults.Ok();
         });
 
         return routeGroupBuilder;

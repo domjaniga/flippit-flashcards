@@ -20,6 +20,8 @@ namespace Flippit.Web.BL.Installers
             serviceCollection.AddSingleton<CollectionMapper>();
             serviceCollection.AddSingleton<CompletedLessonMapper>();
             serviceCollection.AddSingleton<ApiModelMapper>();
+
+
         }
     }
 }

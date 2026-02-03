@@ -43,14 +43,14 @@ public static class AuthEndpoints
             var roles = await userManager.GetRolesAsync(user);
 
             //cookie with token
-            //response.Cookies.Append("jwt_token", token, new CookieOptions
-            //{
-            //    HttpOnly = true,
-            //    Secure = true,
-            //    SameSite = SameSiteMode.None,
-            //    Path = "/",
-            //    Expires = DateTimeOffset.UtcNow.AddHours(1)
-            //});
+            response.Cookies.Append("jwt_token", token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.None,
+                Path = "/",
+                Expires = DateTimeOffset.UtcNow.AddHours(1)
+            });
 
             var responseBody = new LoginResponse
             {

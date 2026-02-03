@@ -1,4 +1,4 @@
-using Flippit.Api.BL.Mappers;
+﻿using Flippit.Api.BL.Mappers;
 using Flippit.Api.BL.Services;
 using Flippit.Common.Models.Card;
 using Flippit.Api.DAL.Common.Repositories;
@@ -70,7 +70,7 @@ namespace Flippit.Api.BL.Facades
         {
             ValidateCardModel(cardModel);
             var entity = _mapper.ModelToEntity(cardModel);
-            entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
+            //entity = entity with { CreatorId = EnsureAuthenticatedUserId() };
             return _repository.Update(entity);
         }
 

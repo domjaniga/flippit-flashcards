@@ -1,10 +1,11 @@
-using Flippit.Api.DAL.Common.Installers;
+﻿using Flippit.Api.DAL.Common.Installers;
 using Flippit.Api.DAL.Common.Mappers;
 using Flippit.Api.DAL.Common.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Flippit.Api.DAL.EF;
 using Scrutor;
+using Flippit.Api.DAL.EF.Repositories;
 
 namespace Flippit.Api.DAL.EF.Installers
 {
@@ -17,8 +18,8 @@ namespace Flippit.Api.DAL.EF.Installers
             serviceCollection.AddDbContext<FlippitDbContext>(options => options.UseSqlServer(connectionString));
 
             serviceCollection.Scan(selector =>
-                selector.FromAssemblyOf<ApiDALEFInstaller>()
-                    .AddClasses(classes => classes.AssignableTo(typeof(IApiRepository<>)))
+                selector.FromAssemblyOf<CardRepository>()
+                    .AddClasses(c => c.Where(t => t.Name.EndsWith("Repository")))
                     .AsMatchingInterface()
                     .WithScopedLifetime());
         }

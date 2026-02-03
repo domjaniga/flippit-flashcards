@@ -113,6 +113,8 @@
         };
 
         var getUserResponse = await userFacade.GetByIdAsync(response!.UserId);
+        Console.WriteLine("REGISTERED USER:");
+        Console.WriteLine(JsonSerializer.Serialize(getUserResponse));
 
         if (getUserResponse != null)
         {
@@ -151,6 +153,9 @@
             Id = userId,
             PhotoUrl = registerForm.userDetail.PhotoUrl
         };
+
+        Console.WriteLine("REGISTERED USER:");
+        Console.WriteLine(JsonSerializer.Serialize(response));
 
         if (response!.Roles.Contains("Admin"))
         {
