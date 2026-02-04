@@ -1,6 +1,7 @@
 ﻿using Flippit.Api.BL.Facades;
 using Flippit.Common.Models.CompletedLesson;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Flippit.Api.App.Endpoints;
@@ -24,8 +25,28 @@ public static class CompletedLessonEndpoints
             return TypedResults.Ok(lesson);
         });
 
-        completedLessonsEndPoints.MapPost("", [Authorize] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
+        completedLessonsEndPoints.MapPost("", [Authorize] async Task<Results<Ok<Guid>, IResult>> (ICompletedLessonFacade facade, CompletedLessonDetailModel model, HttpContext httpContext) =>
         {
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (model.UserId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = facade.Create(model);
             return TypedResults.Ok(id);
         });
@@ -36,8 +57,28 @@ public static class CompletedLessonEndpoints
             return TypedResults.Ok(id);
         });
 
-        completedLessonsEndPoints.MapPost("upsert", [Authorize(Roles = "Admin")] (ICompletedLessonFacade facade, CompletedLessonDetailModel model) =>
+        completedLessonsEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, IResult>> (ICompletedLessonFacade facade, CompletedLessonDetailModel model, HttpContext httpContext) =>
         {
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if(model.UserId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = facade.CreateOrUpdate(model);
             return TypedResults.Ok(id);
         });

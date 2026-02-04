@@ -45,13 +45,34 @@ public static class CollectionEndpoints
             return TypedResults.Ok(AllCompletedLessons);
         });
 
-        collectionsEndPoints.MapPost("", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator) =>
+        collectionsEndPoints.MapPost("", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem, IResult>> (ICollectionFacade collectionFacade, CollectionDetailModel model, IValidator<CollectionDetailModel> validator, HttpContext httpContext) =>
         {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if(string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (model.CreatorId != Guid.Parse(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = collectionFacade.Create(model);
             return TypedResults.Ok(id);
         });
@@ -101,24 +122,18 @@ public static class CollectionEndpoints
             var userId = httpContext.User.FindFirst("sub")?.Value
                   ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
 
-            var collection = collectionFacade.GetById(model.Id);
-            Guid? id;
-            if(collection != null)
+            if(string.IsNullOrEmpty(userId))
             {
-                if (collection.CreatorId != Guid.Parse(userId) && userRole != "Admin")
-                {
-                    return TypedResults.Unauthorized();
-                }
-                
-                id = collectionFacade.Update(model);
-                return TypedResults.Ok(id);
-            }
-            else
-            {
-                id = collectionFacade.Create(model);
-                return TypedResults.Ok(id);
+                return TypedResults.Unauthorized();
             }
 
+            if(model.CreatorId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            var id = collectionFacade.CreateOrUpdate(model);
+            return TypedResults.Ok(id);
 
         });
 

@@ -3,6 +3,7 @@ using Flippit.Api.BL.Facades;
 using Flippit.Common.Models.Card;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,13 +33,34 @@ public static class CardEndpoints
                : TypedResults.NotFound($"Card with ID {id} was not found.")
         );
 
-        cardEndPoints.MapPost("", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem>> (ICardFacade CardFacade, CardDetailModel model, IValidator<CardDetailModel> validator) =>
+        cardEndPoints.MapPost("", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem, IResult>> (ICardFacade CardFacade, CardDetailModel model, IValidator<CardDetailModel> validator, HttpContext httpContext) =>
         {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (model.CreatorId != Guid.Parse(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = CardFacade.Create(model);
             return TypedResults.Ok(id);
         });
@@ -70,13 +92,36 @@ public static class CardEndpoints
             return TypedResults.Ok(id);
         });
 
-        cardEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem>> (ICardFacade CardFacade, CardDetailModel model, IValidator<CardDetailModel> validator) =>
+        cardEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem, IResult>> (ICardFacade CardFacade, CardDetailModel model, IValidator<CardDetailModel> validator, HttpContext httpContext) =>
         {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+            //var id = CardFacade.CreateOrUpdate(model);
+            //return TypedResults.Ok(id);
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if(string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (model.CreatorId != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = CardFacade.CreateOrUpdate(model);
             return TypedResults.Ok(id);
         });

@@ -80,12 +80,33 @@ public static class UserEndpoints
             return TypedResults.Ok(id);
         });
 
-        userEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem>> ([FromBody] UserDetailModel model, IUserFacade userFacade, IValidator<UserDetailModel> validator) => {
+        userEndPoints.MapPost("upsert", [Authorize] async Task<Results<Ok<Guid>, ValidationProblem, IResult>> ([FromBody] UserDetailModel model, IUserFacade userFacade, IValidator<UserDetailModel> validator, HttpContext httpContext) => {
             var validationErrors = await ValidationHelper.ValidateModelAsync(model, validator);
             if (validationErrors != null)
             {
                 return TypedResults.ValidationProblem(validationErrors);
             }
+
+            var authHeader = httpContext.Request.Headers["Authorization"].ToString();
+            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+            {
+                var jwtToken = authHeader.Substring("Bearer ".Length);
+            }
+
+            var userRole = httpContext.User.FindFirst("http://schemas.microsoft.com/ws/2008/06/identity/claims/role")?.Value;
+            var userId = httpContext.User.FindFirst("sub")?.Value
+                  ?? httpContext.User.FindFirst("http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (model.Id != Guid.Parse(userId) && userRole != "Admin")
+            {
+                return TypedResults.Unauthorized();
+            }
+
             var id = userFacade.CreateOrUpdate(model);
             return TypedResults.Ok(id);
         });

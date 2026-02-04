@@ -3,13 +3,14 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Flippit.Api.App.Endpoints;
-using Flippit.Common.Models;
 using Flippit.Api.App.Services;
 using Flippit.Api.BL.Facades;
 using Flippit.Api.BL.Installers;
 using Flippit.Api.BL.Mappers;
 using Flippit.Api.BL.Services;
+using Flippit.Api.DAL.EF.Installers;
 using Flippit.Api.DAL.Memory.Installers;
+using Flippit.Common.Models;
 using Flippit.Common.Models.Card;
 using Flippit.Common.Models.Collection;
 using Flippit.Common.Models.CompletedLesson;
@@ -28,8 +29,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using NSwag;
+using NSwag.Generation.Processors.Security;
 using static System.Net.Mime.MediaTypeNames;
-using Flippit.Api.DAL.EF.Installers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -185,6 +187,17 @@ void ConfigureOpenApiDocuments(IServiceCollection serviceCollection)
     serviceCollection.AddOpenApiDocument(config =>
     {
         config.Title = "Flippit";
+
+        config.AddSecurity("JWT", Enumerable.Empty<string>(), new OpenApiSecurityScheme
+        {
+            Type = OpenApiSecuritySchemeType.ApiKey,
+            Name = "Authorization",
+            In = OpenApiSecurityApiKeyLocation.Header,
+            Description = "Type: Bearer {your JWT token}"
+        });
+
+        config.OperationProcessors.Add(
+            new AspNetCoreOperationSecurityScopeProcessor("JWT"));
     });
 }
 
