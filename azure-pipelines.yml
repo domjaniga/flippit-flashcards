@@ -76,5 +76,5 @@ steps:
   inputs:
     azureSubscription: '54b0cc23-fbca-45f5-8f3c-be547cc05be7'
     appType: 'webApp'
-    appName: 'flippit-app'
+    appName: 'app-iw5-2025-team-xjanigd00-web'
     package: '$(Build.ArtifactStagingDirectory)/web/**/*.zip'
