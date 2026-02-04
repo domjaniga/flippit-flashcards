@@ -56,7 +56,7 @@ steps:
 - task: AzureWebApp@1
   displayName: 'Deploy to Azure Web App'
   inputs:
-    azureSubscription: '54b0cc23-fbca-45f5-8f3c-be547cc05be7'
+    azureSubscription: 'Azure for Students'
     appType: 'webAppLinux'
-    appName: 'flippit-app-bxf9e4cyb6gndsbh'
+    appName: 'flippit-app'
     package: '$(Build.ArtifactStagingDirectory)/**/*.zip'
