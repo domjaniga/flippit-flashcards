@@ -8,7 +8,7 @@
 
 <div @onclick="Navigate" class="relative flex w-56 max-w-56 cursor-pointer flex-col gap-3 rounded-2xl bg-white p-4 drop-shadow">
 
-    @if (userState.User != null && userState.User!.Id == collection.CreatorId || userState.User.Role == Common.Enums.Role.Admin)
+    @if (userState != null && (userState.User != null && userState.User!.Id == collection.CreatorId || userState.User!=null && userState.User.Role == Common.Enums.Role.Admin))
     {
         <div hidden="@menuHidden" class="font-ubuntu-sans-l absolute top-10 right-3 w-30 gap-1 rounded-xl bg-gray-100 p-2 text-sm drop-shadow">
             <div @onclick="Edit" @onclick:stopPropagation class="flex cursor-pointer flex-row items-center rounded-md hover:bg-gray-50">

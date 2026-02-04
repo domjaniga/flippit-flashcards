@@ -105,7 +105,7 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins("https://localhost:7267")
+        policy.WithOrigins("https://localhost:7267", "https://flippit-app-bxf9e4cyb6gndsbh.switzerlandnorth-01.azurewebsites.net/")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -159,7 +159,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 }
 
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Staging"))
 {
 
     app.UseOpenApi();
