@@ -24,7 +24,8 @@ builder.Configuration.GetSection("LocalDb").Bind(localDbOptions);
 builder.Services.AddSingleton(localDbOptions);
 
 // Get API base URL from configuration
-var apiBaseUrl = builder.Configuration.GetValue<string>("Api:BaseUrl") ?? "https://localhost:7175";
+var apiBaseUrl = builder.Configuration.GetValue<string>("Api:BaseUrl") ?? "https://flippit-api-gzescpcqgzdqfqh9.switzerlandnorth-01.azurewebsites.net";
+//var apiBaseUrl = builder.Configuration.GetValue<string>("Api:BaseUrl") ?? "https://localhost:7175";
 
 
 // Register HttpClient with base address
