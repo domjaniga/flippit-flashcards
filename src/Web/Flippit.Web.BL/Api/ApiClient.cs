@@ -2751,7 +2751,7 @@ namespace Flippit.Web.BL
         public CardsApiClient(System.Net.Http.HttpClient httpClient)
     #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
         {
-            BaseUrl = "https://flippit-api-gzescpcqgzdqfqh9.switzerlandnorth-01.azurewebsites.net;
+            BaseUrl = "https://flippit-api-gzescpcqgzdqfqh9.switzerlandnorth-01.azurewebsites.net";
             _httpClient = httpClient;
             Initialize();
         }
