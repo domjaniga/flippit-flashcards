@@ -63,6 +63,7 @@
     private async Task GetCollections()
     {
         var newCols = await collectionFacade.GetAllAsync(null, null, skip, pageSize);
+        Console.WriteLine(skip * pageSize);
         Console.WriteLine(JsonSerializer.Serialize(newCols));
         if(newCols != null && newCols.Count() > 0)
         {

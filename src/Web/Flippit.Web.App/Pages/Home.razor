@@ -142,6 +142,9 @@ else
         Console.WriteLine("HERE");
         Console.WriteLine(userState.User.Id);
         var cols = await collectionFacade.GetAllByUserId(userState.User!.Id, null, null, skip, pageSize);
+        Console.WriteLine("COLS");
+        Console.WriteLine(JsonSerializer.Serialize(cols));
+
         if (cols.Count > 0)
         {
             if(collections == null)

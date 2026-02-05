@@ -105,7 +105,7 @@ builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins("https://localhost:7267", "https://flippit-app-bxf9e4cyb6gndsbh.switzerlandnorth-01.azurewebsites.net/", "https://app-iw5-2025-team-xjanigd00-web.azurewebsites.net")
+        policy.WithOrigins("https://localhost:7267", "https://flippit-app-bxf9e4cyb6gndsbh.switzerlandnorth-01.azurewebsites.net", "https://app-iw5-2025-team-xjanigd00-web.azurewebsites.net")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

@@ -1,4 +1,4 @@
-using Flippit.Api.DAL.Common.Entities;
+﻿using Flippit.Api.DAL.Common.Entities;
 using Flippit.Api.DAL.Common.Mappers;
 using Flippit.Api.DAL.Common.Repositories;
 using Flippit.Api.DAL.Common.Extensions;
@@ -25,7 +25,7 @@ namespace Flippit.Api.DAL.EF.Repositories
             return _dbContext.Collections
                 .AsQueryable()
                 .ApplyFilterSortAndPage(filter, sortBy, page, pageSize)
-                .Skip((page-1)*pageSize).Take(pageSize)
+                //.Skip((page-1)*pageSize).Take(pageSize)
                 .ToList();
         }
 
@@ -47,8 +47,8 @@ namespace Flippit.Api.DAL.EF.Repositories
         public IEnumerable<CollectionEntity> SearchByCreatorId(Guid creatorId, string? filter = null, string? sortBy = null, int page = 1, int pageSize = 10)
         {
             var query = _dbContext.Collections.Where(c => c.CreatorId == creatorId)
-                .ApplyFilterSortAndPage(filter, sortBy, page, pageSize)
-                .Skip((page-1)*pageSize).Take(pageSize);
+                .ApplyFilterSortAndPage(filter, sortBy, page, pageSize);
+                //.Skip((page-1)*pageSize).Take(pageSize);
 
             return query.ToList();
         }
